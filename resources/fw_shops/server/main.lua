@@ -42,8 +42,10 @@ RegisterNetEvent('fw_shops:server:buy', function(shopType, shopName, itemCode)
     if not Config.Money.has(src, price) then TriggerClientEvent('fw_shops:client:notify', src, 'Insufficient funds.', 'error'); return end
     if not Config.Money.remove(src, price) then TriggerClientEvent('fw_shops:client:notify', src, 'Payment failed.', 'error'); return end
 
-    local grant = Config.Grant[shop.type] or Config.Grant.default
+    local grant = Config.Grant and Config.Grant[shop._type or shopType] or (Config.Grant and Config.Grant.default)
+    if not grant then grant = function() end end
     grant(src, shop, item)
+
     TriggerClientEvent('fw_shops:client:notify', src, ('Purchased %s for $%d.'):format(Config.ItemDescription(item), price), 'success')
 end)
 
@@ -74,6 +76,7 @@ RegisterNetEvent('fw_shops:server:sell', function(shopType, shopName, itemCode)
     TriggerClientEvent('fw_shops:client:notify', src, ('Sold %s for $%d.'):format(Config.ItemDescription(item), price), 'success')
 end)
 
+-- Grant examples; replace with garage/clothing/inventory integrations
 AddEventHandler('fw_shops:internal:grantVehicle', function(src, item)
     TriggerClientEvent('fw_shops:client:spawnVehicle', src, item.item)
 end)

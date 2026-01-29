@@ -4,8 +4,8 @@ game 'gta5'
 
 name 'fw_shops'
 author 'Josh Lisher'
-description 'Config-driven shop system (vehicle/weapon/clothing/etc) with role & rank gating and optional ox_lib UI.'
-version '1.0.0'
+description 'Config-driven shop system with per-type configs, role/rank gating, per-type blip defaults, and flexible adapters.'
+version '1.3.0'
 lua54 'yes'
 
 shared_scripts {
