@@ -1,0 +1,44 @@
+
+local uiOpen=false; local firstSpawned=false; local uiMode='selection'; local lobbyActive=false
+local previewCam=nil; local camAngle=180.0; local camDist=Config.Camera.Distance; local camHeight=Config.Camera.Height; local camFOV=Config.Camera.FOV; local camMin=Config.Camera.MinDistance; local camMax=Config.Camera.MaxDistance
+
+local function loadModelAndWait(name) local h=GetHashKey(name); if not IsModelInCdimage(h) or not IsModelValid(h) then return false end; RequestModel(h); local t=GetGameTimer()+10000; while not HasModelLoaded(h) do Wait(0); if GetGameTimer()>t then return false end end; SetPlayerModel(PlayerId(),h); SetPedDefaultComponentVariation(PlayerPedId()); SetModelAsNoLongerNeeded(h); return true end
+local function applyAppearanceBlob(ap) if not ap then return end if type(ap)=='string' then local ok,data=pcall(json.decode,ap); if ok and data then ap=data else return end end local model=ap.model or ((ap.gender=='female') and 'mp_f_freemode_01' or 'mp_m_freemode_01'); if not loadModelAndWait(model) then return end local ped=PlayerPedId(); if ap.components then for _,c in ipairs(ap.components) do SetPedComponentVariation(ped, tonumber(c.component_id) or 0, tonumber(c.drawable) or 0, tonumber(c.texture) or 0, tonumber(c.palette) or 0) end end if ap.props then for _,p in ipairs(ap.props) do local id=tonumber(p.prop_id) or 0; local dr=tonumber(p.drawable) or -1; local tx=tonumber(p.texture) or 0; if dr>=0 then SetPedPropIndex(ped, id, dr, tx, true) else ClearPedProp(ped, id) end end end if ap.hair then local h=ap.hair; SetPedComponentVariation(ped,2, tonumber(h.drawable) or 0, tonumber(h.texture) or 0,0); if h.color1 or h.color2 then SetPedHairColor(ped, tonumber(h.color1) or 0, tonumber(h.color2) or 0) end end if ap.eyeColor then SetPedEyeColor(ped, tonumber(ap.eyeColor) or 0) end end
+local function applyFreemodeModelFallback(g) loadModelAndWait((g=='female') and 'mp_f_freemode_01' or 'mp_m_freemode_01') end
+local function ensureCam() if DoesCamExist(previewCam) then return end previewCam=CreateCam('DEFAULT_SCRIPTED_CAMERA',true); SetCamActive(previewCam,true); RenderScriptCams(true,true,500,true,true); SetCamFov(previewCam,camFOV) end
+local function destroyCam() if DoesCamExist(previewCam) then RenderScriptCams(false,true,300,true,true); DestroyCam(previewCam,false); previewCam=nil end end
+local function updateCam() if not DoesCamExist(previewCam) then return end local ped=PlayerPedId(); local px,py,pz=table.unpack(GetEntityCoords(ped)); local rad=math.rad(camAngle); local ox=px+camDist*math.cos(rad); local oy=py+camDist*math.sin(rad); local oz=pz+camHeight; SetCamCoord(previewCam,ox,oy,oz); PointCamAtEntity(previewCam,ped,0.0,0.0,0.0,true) end
+local function rotateCam(d) camAngle=(camAngle+d)%360.0; updateCam() end
+local function zoomCam(d) camDist=camDist-d; if camDist<camMin then camDist=camMin end if camDist>camMax then camDist=camMax end updateCam() end
+local function enterLobby() if lobbyActive then return end lobbyActive=true; if Config.Lobby.UseRoutingBuckets then TriggerServerEvent('fw:lobby', true) else local fb=Config.Lobby.PreviewFallback; SetEntityCoordsNoOffset(PlayerPedId(), fb.x+0.0, fb.y+0.0, fb.z+0.0, false,false,false); SetEntityHeading(PlayerPedId(), fb.heading or 0.0) end end
+local function exitLobby() if not lobbyActive then return end lobbyActive=false; if Config.Lobby.UseRoutingBuckets then TriggerServerEvent('fw:lobby', false) end end
+local function setUI(show,mode) uiOpen=show; if mode then uiMode=mode end SetNuiFocus(show,show); SendNUIMessage({action=show and 'open' or 'close'}); local ped=PlayerPedId(); FreezeEntityPosition(ped,show); SetEntityInvincible(ped,show); SetEntityVisible(ped,true,false); if show and (uiMode=='selection' or uiMode=='appearance') then ensureCam(); updateCam(); enterLobby() else destroyCam() end end
+CreateThread(function() while true do Wait(0); if uiOpen then HideHudAndRadarThisFrame(); ThefeedHideThisFrame() end end end)
+local function getSpawns(job) job=tonumber(job) or 0; if job==Config.JobCodes.Cop then return Config.Spawns.Cop elseif job==Config.JobCodes.Medic then return Config.Spawns.Medic else return Config.Spawns.Civ end end
+local function openSpawnSelection(job) local sp=getSpawns(job) or {}; setUI(true,'selection'); SendNUIMessage({action='openSpawns', spawns=sp, job=job}); ensureCam(); updateCam() end
+local function teleportTo(x,y,z,h) local ped=PlayerPedId(); SetEntityCoordsNoOffset(ped, x+0.0,y+0.0,z+0.0, false,false,false); if h then SetEntityHeading(ped, h+0.0) end end
+
+RegisterNetEvent('mychars:openUI', function(payload) if type(payload)=='table' and payload.action then SendNUIMessage(payload) else SendNUIMessage({action='populate',characters=payload or {}}) end setUI(true,'selection'); TriggerEvent('framework:spawnMenuOpen') end)
+RegisterNetEvent('mychars:notify', function(msg) BeginTextCommandThefeedPost('STRING'); AddTextComponentSubstringPlayerName(msg); EndTextCommandThefeedPostTicker(false,false) end)
+RegisterNetEvent('mychars:createResult', function(success,message,characters) SendNUIMessage({action='toast',success=success,message=message}); if success and characters then SendNUIMessage({action='populate',characters=characters}) end end)
+RegisterNetEvent('mychars:beginAppearance', function(data) setUI(true,'appearance'); SendNUIMessage({action='openAppearance',charId=data.id,gender=data.gender or 'male'}); ensureCam(); updateCam() end)
+RegisterNetEvent('mychars:appearanceSaved', function(success,message,character) SendNUIMessage({action='toast',success=success,message=message}); if success and character then if character.appearance then applyAppearanceBlob(character.appearance) else applyFreemodeModelFallback((character.gender or 'male'):lower()) end openSpawnSelection(character.job or 0) end end)
+RegisterNetEvent('mychars:selectResult', function(success,message,character) SendNUIMessage({action='toast',success=success,message=message}); if success and character then if character.appearance then applyAppearanceBlob(character.appearance) else applyFreemodeModelFallback((character.gender or 'male'):lower()) end openSpawnSelection(character.job or 0) end end)
+
+AddEventHandler('playerSpawned', function() if not firstSpawned then firstSpawned=true; enterLobby(); TriggerServerEvent('mychars:requestCharacters') end end)
+RegisterCommand('char', function() enterLobby(); TriggerServerEvent('mychars:requestCharacters') end, false)
+RegisterCommand('changecharacter', function() enterLobby(); TriggerServerEvent('mychars:requestCharacters') end, false)
+RegisterCommand('cc', function() enterLobby(); TriggerServerEvent('mychars:requestCharacters') end, false)
+RegisterCommand('swapchar', function() enterLobby(); TriggerServerEvent('mychars:requestCharacters') end, false)
+RegisterCommand('switchchar', function() enterLobby(); TriggerServerEvent('mychars:requestCharacters') end, false)
+
+RegisterNUICallback('uiMode', function(data,cb) local mode=data and data.mode or 'selection'; setUI(true,mode); cb('ok') end)
+RegisterNUICallback('uiReady', function(_,cb) cb('ok') end)
+RegisterNUICallback('createCharacter', function(data,cb) TriggerServerEvent('mychars:createCharacter', data); cb('ok') end)
+RegisterNUICallback('selectCharacter', function(data,cb) if not data or not data.id then return cb('bad') end TriggerServerEvent('mychars:selectCharacter', tonumber(data.id)); cb('ok') end)
+RegisterNUICallback('saveAppearance', function(data,cb) local charId=data and data.charId; local appearance=data and data.appearance; if not charId or not appearance then return cb('bad') end TriggerServerEvent('mychars:saveAppearance', tonumber(charId), json.encode(appearance)); cb('ok') end)
+RegisterNUICallback('previewAppearance', function(data,cb) local ap=data and data.appearance; if ap then applyAppearanceBlob(ap); ensureCam(); updateCam() end cb('ok') end)
+RegisterNUICallback('previewCharacter', function(data,cb) local ap=data and data.appearance; local g=(data and data.gender or 'male'):lower(); if ap then applyAppearanceBlob(ap) else applyFreemodeModelFallback(g) end ensureCam(); updateCam(); cb('ok') end)
+RegisterNUICallback('cameraDrag', function(data,cb) local dx=tonumber(data and data.dx) or 0.0; local sens=tonumber(Config.Camera.DragSensitivity) or 0.25; rotateCam(dx*sens); cb('ok') end)
+RegisterNUICallback('cameraZoom', function(data,cb) local delta=tonumber(data and data.delta) or 0.0; local step=tonumber(Config.Camera.ZoomStep) or 0.12; zoomCam(delta*step); cb('ok') end)
+RegisterNUICallback('chooseSpawn', function(data,cb) local x=tonumber(data and data.x); local y=tonumber(data and data.y); local z=tonumber(data and data.z); local h=tonumber(data and data.heading) or 0.0; if x and y and z then teleportTo(x,y,z,h) end setUI(false); destroyCam(); exitLobby(); TriggerEvent('framework:spawnSelected'); cb('ok') end)

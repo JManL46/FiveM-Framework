@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Character Select</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="hidden">
+    <div class="panel">
+      <h1>Character</h1>
+      <div id="list"></div>
+      <div id="create" class="hidden">
+        <h2>Create New Character</h2>
+        <form id="createForm">
+          <div class="row"><label>First Name</label><input id="first_name" maxlength="24" required/></div>
+          <div class="row"><label>Last Name</label><input id="last_name" maxlength="24" required/></div>
+          <div class="row"><label>Gender</label><select id="gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+          <div class="row"><label>Date of Birth</label><input id="dob" type="date" /></div>
+          <div class="actions"><button type="submit" class="primary">Create</button><button type="button" id="cancelCreate">Cancel</button></div>
+        </form>
+      </div>
+      <div id="appearance" class="hidden">
+        <h2>Choose Appearance</h2>
+        <div id="appearancePresets" class="preset-grid"></div>
+        <div class="row two-col">
+          <div><label>Hair Style</label><input id="hair_drawable" type="number" min="0" max="80" value="0"/></div>
+          <div><label>Hair Texture</label><input id="hair_texture" type="number" min="0" max="10" value="0"/></div>
+        </div>
+        <div class="row two-col">
+          <div><label>Hair Color (Primary)</label><input id="hair_color1" type="number" min="0" max="63" value="0"/></div>
+          <div><label>Hair Color (Secondary)</label><input id="hair_color2" type="number" min="0" max="63" value="0"/></div>
+        </div>
+        <div class="row"><label>Eye Color</label><input id="eye_color" type="number" min="0" max="31" value="0"/></div>
+        <div class="actions"><button type="button" class="primary" id="saveAppearance">Save & Continue</button><button type="button" id="cancelAppearance">Cancel</button></div>
+      </div>
+      <div id="spawns" class="hidden">
+        <h2>Select Spawn</h2>
+        <div id="spawnList" class="spawn-grid"></div>
+        <div class="actions"><button type="button" id="cancelSpawns">Back</button></div>
+      </div>
+      <div id="toasts"></div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

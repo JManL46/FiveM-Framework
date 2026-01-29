@@ -1,0 +1,20 @@
+
+:root { --bg: rgba(20,20,20,0.85); --fg:#fff; --accent:#6ec1ff; --accent2:#3aa5f3; --danger:#ff5b5b; --job-civ:#a0a0a0; --job-medic:#28a745; --job-cop:#1e90ff; }
+html,body{margin:0;padding:0;height:100%;background:transparent;color:var(--fg);font-family:Inter,Segoe UI,Arial,sans-serif}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;background:transparent;display:flex;align-items:center;justify-content:flex-start}
+.panel{width:520px;background:var(--bg);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin-left:44px}
+#list .slot{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);border-radius:10px;padding:12px 14px;margin-bottom:10px;border:2px solid rgba(255,255,255,.08)}
+#list .slot.job-0{border-color:var(--job-civ)}#list .slot.job-1{border-color:var(--job-medic)}#list .slot.job-2{border-color:var(--job-cop)}
+#list .slot .name{font-size:16px;font-weight:700}#list .slot .meta{font-size:12px;opacity:.9}#list .slot .jobline{font-size:13px;margin-top:3px}
+button{cursor:pointer;border:none;border-radius:8px;padding:10px 14px;color:#fff;background:#4c4f52;transition:.18s}button:hover{opacity:.95;transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2))}button.danger{background:var(--danger)}
+.row{display:flex;flex-direction:column;margin-bottom:10px}label{font-size:12px;opacity:.9;margin-bottom:4px}
+input,select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:10px 12px;outline:none}
+.actions{display:flex;gap:10px;margin-top:8px}
+.spawn-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.spawn-card{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:12px 14px}
+#toasts{position:fixed;right:22px;bottom:22px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.toast{background:rgba(0,0,0,.75);padding:10px 12px;border-radius:8px;border-left:4px solid var(--accent)}.toast.err{border-left-color:var(--danger)}
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.preset{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:10px;text-align:center;cursor:pointer}.preset.active{outline:2px solid var(--accent)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
